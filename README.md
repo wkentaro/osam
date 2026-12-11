@@ -270,6 +270,14 @@ osam run efficientsam --image examples/_images/dogs.jpg --point 1439,1289 > b.pn
 The server unloads a model 5 minutes after its last request. `OSAM_HOST` can
 also name another machine, such as `gpu-box:11368`.
 
+`osam pull` downloads the files this machine loads. For a machine without
+internet access, pull the files of its device instead and copy
+`~/.cache/osam/models` there:
+
+```bash
+osam pull sam3 --device cpu  # repeat --device for more than one
+```
+
 ### Python
 
 ```python
@@ -315,7 +323,8 @@ uses a running `osam serve` instead; it checks that both run the
 same minor version of osam. Errors from the server raise `osam.ResponseError`.
 `timeout=600` raises `TimeoutError` when a response takes longer, and restarts
 a private server, so a hung model stops.
-`client.pull(model, progress=...)` calls `progress` with each line; raising
+`client.pull(model, device="cpu")` downloads the files of that device in place
+of the server's. `client.pull(model, progress=...)` calls `progress` with each line; raising
 from it, such as when the user cancels, stops the download. A download that
 fails raises `RuntimeError`, from `pull` and from a `segment` or `load` that
 has to download the model first.

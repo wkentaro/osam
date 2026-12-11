@@ -343,6 +343,74 @@ def test_video_output_requires_explicit_overwrite(
     assert source.read_bytes() == original
 
 
+def test_pull_fetches_the_files_of_each_device_given(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    from tests.unit._client_test import _serving
+
+    pulled: list[str] = []
+    monkeypatch.setattr(
+        osam.types.Blob, "pull", lambda self, **kwargs: pulled.append(self.filename)
+    )
+    cpu_files: list[str] = [
+        f"sam3_{name}.onnx"
+        for name in [
+            "decoder",
+            "image_encoder",
+            "language_encoder",
+            "mask_downsampler",
+            "memory_attention",
+            "memory_encoder",
+            "point_decoder",
+        ]
+    ]
+    with _serving() as host:
+        monkeypatch.setenv("OSAM_HOST", host)
+        result = CliRunner().invoke(__main__.pull, ["sam3:latest", "--device", "cpu"])
+        assert result.exit_code == 0, result.output
+        assert sorted(pulled) == cpu_files
+
+        pulled.clear()
+        result = CliRunner().invoke(
+            __main__.pull, ["sam3:latest", "--device", "cpu", "--device", "cuda"]
+        )
+        assert result.exit_code == 0, result.output
+        assert set(cpu_files) < set(pulled)
+        assert "sam3_image_encoder_fused_fp16.onnx" in pulled
+
+    result = CliRunner().invoke(__main__.pull, ["sam3:latest", "--device", "tpu"])
+    assert result.exit_code == 2  # noqa: PLR2004
+    assert "'tpu' is not one of" in result.output
+
+
+def test_pull_sends_device_only_when_given(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    from osam import _http
+    from tests.unit._client_test import _serving
+
+    bodies: list[dict[str, Any]] = []
+
+    def stream(self, *, path, body, cancel=None):
+        bodies.append(body)
+        yield {"status": "success"}
+
+    with _serving() as host:
+        monkeypatch.setenv("OSAM_HOST", host)
+        monkeypatch.setattr(_http.HttpBackend, "_stream", stream)
+        assert CliRunner().invoke(__main__.pull, ["sam3:latest"]).exit_code == 0
+        assert (
+            CliRunner()
+            .invoke(__main__.pull, ["sam3:latest", "--device", "cpu"])
+            .exit_code
+            == 0
+        )
+    assert bodies == [
+        {"model": "sam3:latest"},
+        {"model": "sam3:latest", "device": "cpu"},
+    ]
+
+
 def test_run_rejects_device_with_osam_host(
     monkeypatch: pytest.MonkeyPatch, tmp_path: pathlib.Path
 ) -> None:

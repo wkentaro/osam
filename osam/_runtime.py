@@ -175,6 +175,7 @@ class Runtime:
         self,
         *,
         model: str,
+        device: types.Device | None = None,
         progress: Callable[[dict[str, Any]], None] | None = None,
         cancel: threading.Event | None = None,
     ) -> None:
@@ -188,7 +189,7 @@ class Runtime:
 
         with self._lock:
             model_type.pull(
-                device=self._device,
+                device=device or self._device,
                 progress=report if progress else None,
                 cancel=cancel,
             )

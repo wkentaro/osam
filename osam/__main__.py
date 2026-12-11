@@ -97,7 +97,15 @@ def list_(show_all):
 
 @cli.command(help="Pull a model")
 @click.argument("model_name", metavar="model", type=str)
-def pull(model_name):
+@click.option(
+    "--device",
+    "devices",
+    type=click.Choice(typing.get_args(types.Device)),
+    multiple=True,
+    help="pull the files of this device, such as for another machine; repeatable "
+    "(default: the files this machine loads)",
+)
+def pull(model_name: str, devices: tuple[types.Device, ...]) -> None:
     status: str | None = None
 
     def progress(line: dict[str, typing.Any]) -> None:
@@ -110,7 +118,8 @@ def pull(model_name):
         click.echo(f"\r{status}{percent}", nl=False, err=True)
 
     with _client() as client:
-        client.pull(model_name, progress=progress)
+        for device in devices or (None,):
+            client.pull(model_name, device=device, progress=progress)
     if status is not None:
         click.echo(err=True)
     logger.info("Pulled {model_name!r}", model_name=model_name)
