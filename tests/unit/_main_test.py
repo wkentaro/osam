@@ -383,6 +383,34 @@ def test_pull_fetches_the_files_of_each_device_given(
     assert "'tpu' is not one of" in result.output
 
 
+def test_pull_sends_device_only_when_given(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    from osam import _http
+    from tests.unit._client_test import _serving
+
+    bodies: list[dict[str, Any]] = []
+
+    def stream(self, *, path, body, cancel=None):
+        bodies.append(body)
+        yield {"status": "success"}
+
+    with _serving() as host:
+        monkeypatch.setenv("OSAM_HOST", host)
+        monkeypatch.setattr(_http.HttpBackend, "_stream", stream)
+        assert CliRunner().invoke(__main__.pull, ["sam3:latest"]).exit_code == 0
+        assert (
+            CliRunner()
+            .invoke(__main__.pull, ["sam3:latest", "--device", "cpu"])
+            .exit_code
+            == 0
+        )
+    assert bodies == [
+        {"model": "sam3:latest"},
+        {"model": "sam3:latest", "device": "cpu"},
+    ]
+
+
 def test_run_rejects_device_with_osam_host(
     monkeypatch: pytest.MonkeyPatch, tmp_path: pathlib.Path
 ) -> None:
