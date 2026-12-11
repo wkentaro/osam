@@ -93,3 +93,8 @@ request again once. An error osam expects gets its own status and no restart:
 400 or 422 for a bad request, 404 for an unknown model, 412 for an image the
 server no longer has, and 502 for a failed download. `osam/_errors.py` lists
 them.
+
+A pull is the one request that takes a device. It loads nothing, so it
+can fetch the files of a device the server's onnxruntime lacks, such as
+the CPU files for a machine without internet access. `osam pull --device`
+sends it, and a pull without one fetches the files the server loads.
