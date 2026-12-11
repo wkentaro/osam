@@ -9,6 +9,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 <!-- towncrier release notes start -->
 
+## 0.12.2 - 2026-12-11
+
+### Added
+
+- `osam pull --device` pulls the files of the device given, such as `cpu`, to stage a model for a machine without internet access; it repeats for more than one device. ([#323](https://github.com/wkentaro/osam/pull/323))
+
 ## 0.12.1 - 2026-11-24
 
 ### Added
