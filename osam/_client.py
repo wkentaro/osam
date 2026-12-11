@@ -34,6 +34,7 @@ class _Backend(Protocol):
         self,
         *,
         model: str,
+        device: types.Device | None = None,
         progress: Callable[[dict[str, Any]], None] | None = None,
         cancel: threading.Event | None = None,
     ) -> None: ...
@@ -139,10 +140,15 @@ class Client:
         self,
         model: str,
         *,
+        device: types.Device | None = None,
         progress: Callable[[dict[str, Any]], None] | None = None,
         cancel: threading.Event | None = None,
     ) -> None:
         """Download a model, calling progress with each line the server sends.
+
+        device: the device whose files to download, such as "cpu" for another
+        machine that runs the model there; None downloads those the server
+        loads.
 
         Lines look like {"status": "pulling encoder.onnx", "completed": 524288,
         "total": 24799761}. An exception raised from progress stops the
@@ -152,7 +158,7 @@ class Client:
         osam.types.PullCancelledError.
         A download that fails raises RuntimeError.
         """
-        self._backend.pull(model=model, progress=progress, cancel=cancel)
+        self._backend.pull(model=model, device=device, progress=progress, cancel=cancel)
 
     def remove(self, model: str) -> None:
         self._backend.remove(model=model)

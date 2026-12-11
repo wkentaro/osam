@@ -49,6 +49,7 @@ class PullRequest(pydantic.BaseModel):
     model_config = pydantic.ConfigDict(extra="forbid")
 
     model: str
+    device: types.Device | None = None
 
 
 class _TrackStream(fastapi.responses.StreamingResponse):
@@ -189,7 +190,12 @@ def create_app(*, runtime: _runtime.Runtime) -> fastapi.FastAPI:
 
         def work() -> None:
             try:
-                runtime.pull(model=model_type.name, progress=progress, cancel=cancel)
+                runtime.pull(
+                    model=model_type.name,
+                    device=request.device,
+                    progress=progress,
+                    cancel=cancel,
+                )
                 last: dict[str, Any] = {"status": "success"}
             except Exception as e:
                 last = {

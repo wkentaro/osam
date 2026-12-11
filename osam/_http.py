@@ -156,11 +156,12 @@ class HttpBackend:
         self,
         *,
         model: str,
+        device: types.Device | None = None,
         progress: Callable[[dict[str, Any]], None] | None = None,
         cancel: threading.Event | None = None,
     ) -> None:
         for line in self._stream(
-            path="/api/pull", body={"model": model}, cancel=cancel
+            path="/api/pull", body={"model": model, "device": device}, cancel=cancel
         ):
             if "error" in line:
                 raise _errors.PullError(
